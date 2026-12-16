@@ -1,10 +1,6 @@
 {
     "flag": [
         [
-            "-F",
-            "--field-separator"
-        ],
-        [
             "-b",
             "--characters-as-bytes"
         ],
@@ -102,6 +98,16 @@
             "-f",
             "--file",
             ["FILE", "CONFIG_INPUT"]
+        ],
+        [
+            "-v",
+            "--assign",
+            "VAR=VAL"
+        ],
+        [
+            "-F",
+            "--field-separator",
+            "FS"
         ]
     ]
 }
