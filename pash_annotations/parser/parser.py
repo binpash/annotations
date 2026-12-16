@@ -38,6 +38,11 @@ def parse(command) -> CommandInvocationInitial:
             option = Option(option_name_as_string, option_arg_as_string)
             flag_option_list.append(option)
             i += 1  # since we consumed another term for the argument
+        elif (attached := attached_option_value(potential_flag_or_option, set_of_all_options)) is not None:
+            # the value is attached to its option (`head -n1`, `cut -d,`, `--lines=1`, `head -5`);
+            # without this the word ended option parsing and became an operand
+            opt, val = attached
+            flag_option_list.append(Option(dict_option_to_primary_repr.get(opt, opt), val))
         elif are_all_individually_flags(potential_flag_or_option, set_of_all_flags):
             for split_el in list(potential_flag_or_option[1:]):
                 flag: Flag = Flag(f'-{split_el}')
@@ -114,6 +119,25 @@ def get_dict_option_to_primary_repr(json_data):
 #         else:
 #             dict_option_to_class_for_arg[option_name] = WhichClassForArg.ARGSTRING
 #     return dict_option_to_class_for_arg
+
+def attached_option_value(word, set_of_all_options):
+    """Split a word whose option value is attached: `-n1`, `-d,`, `-f1`, `--lines=1`, and the
+    historical `-5` for a command with an `-n` option (head, tail). Returns (option, value) or None.
+    Exact matches against the flag and option tables are tried before this."""
+    if len(word) < 2 or word[0] != '-' or word == '--':
+        return None
+    if word.startswith('--'):
+        if '=' in word:
+            opt, val = word.split('=', 1)
+            if opt in set_of_all_options:
+                return opt, val
+        return None
+    if len(word) > 2 and word[:2] in set_of_all_options:
+        return word[:2], word[2:]
+    if word[1:].isdigit() and '-n' in set_of_all_options:
+        return '-n', word[1:]
+    return None
+
 
 def are_all_individually_flags(potential_flag_or_option, set_of_all_flags):
     if potential_flag_or_option[0] != '-' or potential_flag_or_option == '-':
