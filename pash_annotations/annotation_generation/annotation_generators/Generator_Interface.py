@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from abc import ABC, abstractmethod
 
 from pash_annotations.datatypes.BasicDatatypes import FlagOption
@@ -28,17 +28,20 @@ class Generator_Interface(ABC):
     def get_operand_list_length(self):
         return len(self.cmd_inv.operand_list)
 
-    def get_first_operand_name_as_string(self):
+    def get_first_operand_name_as_string(self) -> Optional[str]:
         # assumes that it is of type config
         first_operand = self.cmd_inv.operand_list[0]
         first_operand_arg = first_operand.get_name()
-        first_operand_name = str(first_operand_arg)
-        return first_operand_name
+        to_unquoted_string = getattr(first_operand_arg, "to_unquoted_string", None)
+        if callable(to_unquoted_string):
+            # Preserve None: the argument contains a value that is not statically known.
+            return to_unquoted_string()
+        return str(first_operand_arg)
 
     def does_first_operand_start_with(self, arg):
         first_operand_name = self.get_first_operand_name_as_string()
-        return first_operand_name.startswith(arg)
+        return first_operand_name is not None and first_operand_name.startswith(arg)
 
     def does_first_operand_contain(self, arg):
         first_operand_name = self.get_first_operand_name_as_string()
-        return (arg in first_operand_name)
+        return first_operand_name is not None and arg in first_operand_name
